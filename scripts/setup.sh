@@ -39,6 +39,8 @@ if (v.major, v.minor) != (3, 10):
     print("note: Python 3.10 is the recommended version; found %d.%d" % (v.major, v.minor))
 PY
 
+"$PYTHON" -m pip install "pip>=24.2"
+
 echo "== torch 2.10.0 + torchvision 0.25.0 from the official cu128 index"
 "$PYTHON" -m pip install --index-url https://download.pytorch.org/whl/cu128 \
     "torch==2.10.0" "torchvision==0.25.0"

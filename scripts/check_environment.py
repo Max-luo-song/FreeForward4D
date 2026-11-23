@@ -125,7 +125,6 @@ def check_cuda():
 
 def rasterizer_smoke(gpu):
     print("gsplat rasterizer smoke (GPU %d):" % gpu)
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
     os.environ.setdefault("MAX_JOBS", "4")
     try:
         import torch
@@ -142,12 +141,13 @@ def rasterizer_smoke(gpu):
         report(False, "gsplat import", str(exc))
         return
     try:
-        device = torch.device("cuda:0")
+        device = torch.device("cuda", gpu)
+        torch.cuda.set_device(device)
         torch.manual_seed(0)
         n = 64
         means = torch.randn(n, 3, device=device, requires_grad=True)
         quats = torch.randn(n, 4, device=device, requires_grad=True)
-        scales = torch.rand(n, 3, device=device, requires_grad=True) * 0.1
+        scales = (0.1 * torch.rand(n, 3, device=device)).requires_grad_()
         opacities = torch.rand(n, device=device, requires_grad=True)
         colors = torch.rand(n, 3, device=device, requires_grad=True)
         viewmats = torch.eye(4, device=device).unsqueeze(0)
@@ -156,7 +156,7 @@ def rasterizer_smoke(gpu):
             [[150.0, 0.0, 80.0], [0.0, 150.0, 60.0], [0.0, 0.0, 1.0]], device=device
         ).unsqueeze(0)
         render, _, _ = rasterization(
-            means3d=means, quats=quats, scales=scales, opacities=opacities, colors=colors,
+            means=means, quats=quats, scales=scales, opacities=opacities, colors=colors,
             viewmats=viewmats, Ks=intrinsics, width=160, height=120,
         )
         loss = render.square().mean()
@@ -167,7 +167,7 @@ def rasterizer_smoke(gpu):
             for p in (means, quats, scales, opacities, colors)
         )
         report(finite and grads_finite, "tiny forward/backward finite",
-               "render=%s loss=%.6f" % (tuple(render.shape), float(loss)))
+               "render=%s loss=%.6f" % (tuple(render.shape), loss.detach().item()))
     except Exception as exc:
         report(False, "rasterizer smoke", "%s: %s" % (type(exc).__name__, exc))
 

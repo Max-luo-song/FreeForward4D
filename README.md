@@ -53,36 +53,32 @@
 
 ## Quick Start
 
-Run one 2-second reconstruction on a Waymo validation scene with a single CUDA GPU.
+Render a 2-second, three-camera Waymo clip on one CUDA GPU. After [installation](#installation), download these two files:
 
-**Before you start.** Complete [Installation](#installation), including the visual-prior weights, and set up the separate [Waymo TFRecord environment](#waymo) with `RAW_PYTHON` exported. Have one Waymo validation `.tfrecord` ready and download the Waymo 2s checkpoint using [Pretrained weights](#pretrained-weights).
+| Download | Where to place it |
+| --- | --- |
+| [Waymo 2s checkpoint](https://huggingface.co/Dwqy/FreeForward4D/resolve/main/ckpts/waymo_2s.pth) | `weights/FreeForward4D/ckpts/waymo_2s.pth` |
+| [Quickstart archive · 3 scenes](https://huggingface.co/datasets/yangnanami/FreeForward4D-Quickstart/resolve/main/freeforward4d_quickstart_2s.tar.gz) | `freeforward4d_quickstart_2s.tar.gz` in the repository root |
 
-### 1. Prepare one validation scene
-
-From the repository root, point `--raw-root` at a directory containing your validation TFRecord. Use a fresh output directory for this example so scene index `0` refers to the clip you just prepared.
-
-```bash
-export FREEFORWARD_DATA_ROOT="$PWD/data/quickstart_waymo"
-
-bash scripts/prepare_data.sh \
-  --dataset waymo --split val \
-  --raw-root /path/to/waymo/validation \
-  --output "$FREEFORWARD_DATA_ROOT" \
-  --geometry-config configs/preprocessing.json \
-  --limit-scenes 1 --gpus 0
-```
-
-This extracts the three front cameras and generates predicted cameras, depth, and object tracks. Skip this step if `FREEFORWARD_DATA_ROOT` already points to a prepared validation dataset, and select the corresponding scene index below.
-
-### 2. Reconstruct and view the result
+Request sample access on the [Hugging Face dataset page](https://huggingface.co/datasets/yangnanami/FreeForward4D-Quickstart). The archive includes RGB frames, timestamps, estimated cameras and object tracks. From the repository root, run:
 
 ```bash
+tar -xzf freeforward4d_quickstart_2s.tar.gz
+export FREEFORWARD_DATA_ROOT="$PWD/quickstart"
 bash scripts/infer.sh --config configs/inference_2s.json \
   --checkpoint weights/FreeForward4D/ckpts/waymo_2s.pth \
   --scene_id 0 --start_idx 0 --output_dir outputs/quickstart
 ```
 
-Open `outputs/quickstart/scene_00000_start_000.mp4` for the three-view rendering. The same output directory contains the rendered frames and metrics JSON. See [Inference](#inference) for the 8s configuration and evaluation options.
+Open `outputs/quickstart/scene_00000_start_000.mp4` for the three-view video. The same directory contains 60 rendered PNGs and a metrics JSON file. Use `--scene_id 1` or `2` to render another clip. All three clips start at index 0 in the archive.
+
+| Scene ID | Waymo validation index | Source frames | Scene |
+| --- | --- | --- | --- |
+| 0 | 120 | 140–159 | Wide intersection with crossing traffic |
+| 1 | 065 | 60–79 | Cars waiting at a traffic light |
+| 2 | 082 | 0–19 | Dusk freeway approaching an overpass |
+
+To prepare a new validation scene from raw records, follow the [Waymo data preparation instructions](#waymo).
 
 ## Installation
 
@@ -99,21 +95,27 @@ Training uses BF16 and CUDA 12.8-compatible PyTorch. Install a CUDA development 
 
 </details>
 
+On Ubuntu 22.04, install the Open3D runtime with `sudo apt-get install libusb-1.0-0`. Set `CUDA_HOME` to your CUDA toolkit and add `$CUDA_HOME/bin` to `PATH` so the build can find `nvcc`.
+
 ```bash
 git clone https://github.com/Max-luo-song/FreeForward4D.git
 cd FreeForward4D
 conda create -n freeforward python=3.10 -y
 conda activate freeforward
-bash scripts/setup.sh
-bash scripts/setup_priors.sh
-python scripts/download_priors.py
+PIP_INDEX_URL=https://pypi.org/simple bash scripts/setup.sh
 python scripts/check_environment.py --rasterizer-smoke
 ```
 
-The setup uses PyTorch 2.10.0 / torchvision 0.25.0 with CUDA 12.8 wheels and `gsplat==1.5.3`. External model sources are pinned in `scripts/setup_priors.sh`. Do not copy a compiled rasterizer between H200 and RTX 4090 machines; build it for each node's architecture.
+The setup installs PyTorch 2.10.0, torchvision 0.25.0 and gsplat 1.5.3. The first rasterizer run builds the kernels for the local GPU. To preprocess your own RGB recordings, install the visual priors below.
 
 <details>
 <summary>Visual priors and their checkpoints</summary>
+
+```bash
+bash scripts/setup_priors.sh
+hf auth login
+python scripts/download_priors.py
+```
 
 The release includes the inference integration for **all four visual priors**. `scripts/setup_priors.sh` fetches their source code at pinned revisions and installs the dependencies; `scripts/download_priors.py` downloads the external checkpoints. The multi-GPU preprocessing command then runs these models automatically.
 
