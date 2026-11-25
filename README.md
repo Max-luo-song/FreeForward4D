@@ -58,12 +58,16 @@ Render a 2-second, three-camera Waymo clip on one CUDA GPU. After [installation]
 | Download | Where to place it |
 | --- | --- |
 | [Waymo 2s checkpoint](https://huggingface.co/Dwqy/FreeForward4D/resolve/main/ckpts/waymo_2s.pth) | `weights/FreeForward4D/ckpts/waymo_2s.pth` |
-| [Quickstart archive · 3 scenes](https://huggingface.co/datasets/yangnanami/FreeForward4D-Quickstart/resolve/main/freeforward4d_quickstart_2s.tar.gz) | `freeforward4d_quickstart_2s.tar.gz` in the repository root |
+| [Quickstart archive · 3 scenes](https://huggingface.co/Dwqy/FreeForward4D/resolve/main/data/freeforward4d_quickstart_2s.tar.gz) | `data/freeforward4d_quickstart_2s.tar.gz` |
 
-Request sample access on the [Hugging Face dataset page](https://huggingface.co/datasets/yangnanami/FreeForward4D-Quickstart). The archive includes RGB frames, timestamps, estimated cameras and object tracks. From the repository root, run:
+The archive includes RGB frames, timestamps, estimated cameras and object tracks for three scenes. Both the sample data and reconstruction weights are hosted in [Dwqy/FreeForward4D](https://huggingface.co/Dwqy/FreeForward4D). From the repository root, download and run:
 
 ```bash
-tar -xzf freeforward4d_quickstart_2s.tar.gz
+python -m pip install -U huggingface_hub
+# If access is restricted, authenticate first: hf auth login
+hf download Dwqy/FreeForward4D ckpts/waymo_2s.pth --local-dir weights/FreeForward4D
+hf download Dwqy/FreeForward4D data/freeforward4d_quickstart_2s.tar.gz --local-dir .
+tar -xzf data/freeforward4d_quickstart_2s.tar.gz
 export FREEFORWARD_DATA_ROOT="$PWD/quickstart"
 bash scripts/infer.sh --config configs/inference_2s.json \
   --checkpoint weights/FreeForward4D/ckpts/waymo_2s.pth \
